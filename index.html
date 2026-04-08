@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Danke Schön ポイント</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --pink:#f9a8c9;--pink-light:#fde8f2;--pink-mid:#f472b6;
+  --mint:#86efca;--mint-light:#d1fae5;--mint-dark:#059669;
+  --lav:#c4b5fd;--lav-light:#ede9fe;--lav-dark:#6d28d9;
+  --yellow:#fde68a;--yellow-dark:#92400e;
+  --text:#3d2c3e;--text-sub:#8b6f8e;--bg:#fff8fc;
+  --card:#ffffff;--border:#f5d0e8;
+  --r:20px;--rs:12px;--sh:0 2px 12px rgba(249,168,201,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{font-family:'Zen Maru Gothic',sans-serif;background:var(--bg);color:var(--text);}
+
+/* AUTH */
+.auth-wrap{min-height:calc(100vh - 40px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;}
+.auth-deco{font-size:44px;margin-bottom:8px;}
+.auth-title{font-size:22px;font-weight:700;color:var(--text);margin-bottom:3px;}
+.auth-sub{font-size:13px;color:var(--text-sub);margin-bottom:24px;}
+.auth-card{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);padding:1.6rem 1.8rem;width:100%;max-width:340px;box-shadow:var(--sh);}
+.auth-tabs{display:flex;margin-bottom:20px;border-bottom:1.5px solid var(--border);}
+.auth-tab{flex:1;padding:8px;font-size:13px;font-weight:700;cursor:pointer;color:var(--text-sub);border-bottom:2.5px solid transparent;background:none;border-top:none;border-left:none;border-right:none;font-family:inherit;margin-bottom:-1.5px;}
+.auth-tab.active{color:var(--pink-mid);border-bottom-color:var(--pink-mid);}
+.auth-page{display:none;}
+.auth-page.active{display:block;}
+.lbl{font-size:12px;color:var(--text-sub);margin-bottom:5px;}
+.finput{width:100%;border:1.5px solid var(--border);border-radius:var(--rs);padding:9px 13px;font-size:14px;color:var(--text);background:var(--bg);outline:none;font-family:inherit;margin-bottom:12px;transition:border-color .15s;}
+.finput:focus{border-color:var(--pink-mid);}
+.fselect{width:100%;border:1.5px solid var(--border);border-radius:var(--rs);padding:9px 13px;font-size:14px;color:var(--text);background:var(--bg);outline:none;font-family:inherit;margin-bottom:12px;appearance:none;cursor:pointer;}
+.fbtn{width:100%;background:linear-gradient(135deg,var(--pink-mid),var(--lav));border:none;border-radius:var(--rs);padding:11px;font-size:14px;font-weight:700;color:white;cursor:pointer;font-family:inherit;transition:opacity .15s,transform .1s;}
+.fbtn:hover{opacity:.9;transform:translateY(-1px);}
+.fbtn:disabled{opacity:.5;cursor:default;transform:none;}
+.ferr{font-size:12px;color:#e11d48;margin-top:-6px;margin-bottom:10px;display:none;}
+.fok{font-size:12px;color:var(--mint-dark);margin-top:-6px;margin-bottom:10px;display:none;}
+.pw-hint{font-size:11px;color:var(--text-sub);margin-top:-8px;margin-bottom:12px;line-height:1.5;}
+
+/* APP */
+.app{display:none;flex-direction:column;min-height:100vh;}
+.header{background:var(--card);border-bottom:1.5px solid var(--border);padding:11px 15px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+.h-brand{display:flex;flex-direction:column;}
+.h-title{font-size:14px;font-weight:700;color:var(--text);}
+.h-sub{font-size:10px;color:var(--text-sub);margin-top:1px;}
+.week-bar{background:linear-gradient(135deg,var(--pink-mid),var(--lav));color:white;text-align:center;padding:8px 16px;font-size:13px;font-weight:700;letter-spacing:.04em;}
+.week-bar.outside{background:#f3f4f6;color:var(--text-sub);font-weight:500;}
+.h-right{display:flex;align-items:center;gap:7px;}
+.h-name{font-size:12px;color:var(--text-sub);}
+.logout-btn{font-size:11px;color:var(--text-sub);background:none;border:1px solid var(--border);border-radius:99px;padding:3px 9px;cursor:pointer;font-family:inherit;}
+.logout-btn:hover{background:var(--pink-light);}
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;border:2px solid white;}
+
+.tabs{display:flex;background:var(--card);border-bottom:1.5px solid var(--border);padding:0 10px;overflow-x:auto;position:sticky;top:53px;z-index:9;}
+.tab{padding:9px 11px;font-size:13px;font-weight:500;cursor:pointer;color:var(--text-sub);border-bottom:2.5px solid transparent;background:none;border-top:none;border-left:none;border-right:none;font-family:inherit;white-space:nowrap;}
+.tab.active{color:var(--pink-mid);border-bottom-color:var(--pink-mid);font-weight:700;}
+
+.page{display:none;padding:13px;max-width:600px;margin:0 auto;width:100%;}
+.page.active{display:block;}
+.card{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);padding:.95rem 1.15rem;margin-bottom:11px;box-shadow:var(--sh);}
+.slabel{font-size:11px;font-weight:700;color:var(--text-sub);letter-spacing:.07em;text-transform:uppercase;margin-bottom:8px;}
+
+.pbanner{background:var(--pink-light);border:1.5px solid var(--pink);border-radius:var(--r);padding:9px 13px;margin-bottom:11px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;}
+.ptext{font-size:11px;color:#9d174d;font-weight:500;}
+.pval{font-size:13px;font-weight:700;color:#831843;}
+.outside-badge{background:#f3f4f6;color:#9ca3af;font-size:11px;padding:3px 9px;border-radius:99px;}
+
+/* 閲覧ポイント */
+.vcard{border-radius:var(--r);padding:.95rem 1.15rem;margin-bottom:11px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:background .3s,border-color .3s;}
+.vcard.can{background:var(--lav-light);border:1.5px solid var(--lav);}
+.vcard.got{background:#f3f4f6;border:1.5px solid #e5e7eb;}
+.vtitle{font-size:14px;font-weight:700;}
+.vcard.can .vtitle{color:#4c1d95;}
+.vcard.got .vtitle{color:#9ca3af;}
+.vsub{font-size:12px;margin-top:2px;}
+.vcard.can .vsub{color:var(--lav-dark);}
+.vcard.got .vsub{color:#9ca3af;}
+.vbtn{border:none;border-radius:var(--rs);padding:9px 15px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;transition:opacity .15s,transform .1s;white-space:nowrap;}
+.vcard.can .vbtn{background:var(--lav-dark);color:white;}
+.vcard.can .vbtn:hover{opacity:.85;transform:translateY(-1px);}
+.vcard.can .vbtn:disabled{opacity:.5;cursor:default;transform:none;}
+.vcard.got .vbtn{background:#e5e7eb;color:#9ca3af;cursor:default;}
+
+.dots-row{display:flex;gap:7px;margin-top:9px;}
+.dot{width:27px;height:27px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid transparent;}
+.dot.on{background:var(--lav-light);border-color:var(--lav);}
+.dot.off{background:#f3f4f6;border-color:#e5e7eb;opacity:.35;}
+
+.mrow{display:flex;align-items:flex-start;justify-content:space-between;gap:9px;padding:9px 0;border-bottom:1px dashed var(--border);}
+.mrow:last-child{border-bottom:none;padding-bottom:0;}
+.mleft{display:flex;align-items:center;gap:9px;flex-shrink:0;}
+.mname{font-size:13px;font-weight:700;color:var(--text);}
+.msub{font-size:11px;color:var(--text-sub);margin-top:1px;}
+.sarea{flex:1;display:flex;flex-direction:column;align-items:flex-end;gap:5px;}
+.minput{width:100%;border:1.5px solid var(--border);border-radius:var(--rs);padding:5px 8px;font-size:12px;color:var(--text);background:var(--bg);resize:none;outline:none;line-height:1.5;font-family:inherit;}
+.minput:focus{border-color:var(--pink-mid);}
+.minput::placeholder{color:#d1b3d4;}
+.sbtn{background:var(--pink-light);border:1.5px solid var(--pink);border-radius:var(--rs);padding:5px 11px;font-size:12px;font-weight:700;color:#9d174d;cursor:pointer;font-family:inherit;transition:background .15s,transform .1s;white-space:nowrap;}
+.sbtn:hover:not(:disabled){background:var(--pink);transform:translateY(-1px);}
+.sbtn:disabled{opacity:.3;cursor:default;}
+.sent-badge{font-size:12px;color:var(--mint-dark);font-weight:700;}
+.sent-msg{font-size:11px;color:var(--text-sub);font-style:italic;max-width:160px;text-align:right;}
+
+.rcard{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);padding:.95rem 1.15rem;margin-bottom:9px;box-shadow:var(--sh);}
+.rbar-wrap{height:6px;background:var(--pink-light);border-radius:99px;margin:5px 0;overflow:hidden;}
+.rbar{height:100%;background:linear-gradient(90deg,var(--pink),var(--lav));border-radius:99px;transition:width .5s cubic-bezier(.34,1.56,.64,1);}
+.mbub{display:inline-block;background:var(--lav-light);border:1px solid var(--lav);border-radius:99px;padding:3px 9px;font-size:11px;color:var(--lav-dark);margin:2px 2px 0 0;}
+.tt-btn{background:var(--pink-light);border:1.5px solid var(--pink);border-radius:var(--rs);padding:5px 13px;font-size:12px;font-weight:700;color:#9d174d;cursor:pointer;font-family:inherit;}
+.tt-btn.active{background:var(--pink-mid);color:white;border-color:var(--pink-mid);}
+
+.hsec{margin-bottom:18px;}
+.htitle{font-size:13px;font-weight:700;color:var(--text);margin-bottom:9px;padding-bottom:5px;border-bottom:2px solid var(--pink-light);}
+.hitem{background:var(--bg);border:1.5px solid var(--border);border-radius:var(--rs);padding:9px 13px;margin-bottom:7px;}
+.hweek{font-size:11px;color:var(--text-sub);margin-bottom:3px;}
+.hmsg{font-size:13px;color:var(--text);}
+.empty{text-align:center;padding:1.5rem;color:var(--text-sub);font-size:13px;}
+
+.srow{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px dashed var(--border);}
+.srow:last-child{border-bottom:none;}
+.snum{font-size:12px;font-weight:700;color:var(--text-sub);min-width:50px;}
+.sdate{font-size:13px;font-weight:500;color:var(--text);min-width:80px;}
+.snote{font-size:12px;color:var(--text-sub);flex:1;}
+.badge{font-size:11px;padding:3px 9px;border-radius:99px;font-weight:700;white-space:nowrap;}
+.b-now{background:var(--mint-light);color:var(--mint-dark);}
+.b-done{background:#f3f4f6;color:#9ca3af;}
+.b-next{background:var(--lav-light);color:var(--lav-dark);}
+.b-demo{background:#fdf4ff;color:#7c3aed;}
+.noclass{opacity:.4;}
+
+.loading{text-align:center;padding:2rem;color:var(--text-sub);font-size:13px;}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(70px);background:var(--text);color:white;font-size:13px;font-weight:500;padding:10px 18px;border-radius:99px;opacity:0;transition:transform .3s cubic-bezier(.34,1.56,.64,1),opacity .3s;pointer-events:none;white-space:nowrap;z-index:999;font-family:inherit;}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+</style>
+</head>
+<body>
+
+
+
+<!-- AUTH -->
+<div id="auth-screen" class="auth-wrap">
+  <div class="auth-deco">🌸</div>
+  <p class="auth-title">Danke Schön ポイント</p>
+  <p class="auth-sub">ありがとうの気持ちを可視化しよう</p>
+  <div class="auth-card">
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">ログイン</button>
+      <button class="auth-tab" onclick="switchAuthTab('register')">新規登録</button>
+    </div>
+    <div class="auth-page active" id="auth-login">
+      <p class="lbl">なまえを選んでね</p>
+      <select class="fselect" id="login-sel"><option value="">-- 選択 --</option></select>
+      <p class="lbl">パスワード</p>
+      <input class="finput" type="password" id="login-pw" placeholder="••••••">
+      <p class="ferr" id="login-err">パスワードが違うよ！</p>
+      <button class="fbtn" id="login-btn" onclick="doLogin()">ログイン ✨</button>
+    </div>
+    <div class="auth-page" id="auth-register">
+      <p class="lbl">なまえ（自由に決めてね）</p>
+      <input class="finput" id="reg-name" placeholder="例：ホタルちゃん" maxlength="20">
+      <p class="ferr" id="reg-name-err">その名前はもう使われてるよ！</p>
+      <p class="lbl">パスワード（4文字以上）</p>
+      <input class="finput" type="password" id="reg-pw" placeholder="自分で決めてね">
+      <p class="pw-hint">※次回ログイン時に必要だよ。忘れずに！</p>
+      <p class="ferr" id="reg-pw-err">4文字以上で入力してね！</p>
+      <p class="fok" id="reg-ok">登録できたよ！ログインしてね 🎉</p>
+      <button class="fbtn" id="reg-btn" onclick="doRegister()">登録する 🌸</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="app">
+  <div class="header">
+    <div class="h-brand">
+      <span class="h-title">🌸 Danke Schön ポイント</span>
+      <span class="h-sub">ありがとうの気持ちを可視化しよう</span>
+    </div>
+    <div class="h-right">
+      <div class="av" id="hav" style="width:28px;height:28px;font-size:9px;"></div>
+      <span class="h-name" id="hname"></span>
+      <button class="logout-btn" onclick="doLogout()">ログアウト</button>
+    </div>
+  </div>
+  <div class="week-bar outside" id="week-bar">読み込み中...</div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('send')">💌 送る</button>
+    <button class="tab" onclick="switchTab('ranking')">🏆 ランキング</button>
+    <button class="tab" onclick="switchTab('history')">📖 履歴</button>
+    <button class="tab" onclick="switchTab('schedule')">📅 スケジュール</button>
+  </div>
+  <div style="display:flex;justify-content:center;">
+    <div style="width:100%;max-width:600px;">
+      <div class="page active" id="page-send" style="max-width:none;">
+        <div class="pbanner" id="pbanner"></div>
+        <p class="slabel">閲覧ポイント</p>
+        <div class="vcard can" id="vcard">
+          <div>
+            <p class="vtitle" id="vtitle">👀 閲覧ポイント</p>
+            <p class="vsub" id="vsub">押すと +1pt もらえるよ！（1ターン1回）</p>
+          </div>
+          <div id="vaction"></div>
+        </div>
+        <p class="slabel">自分のポイント</p>
+        <div class="card" id="mycard"></div>
+        <p class="slabel">メンバーに送る</p>
+        <div class="card" id="mlist"></div>
+      </div>
+      <div class="page" id="page-ranking" style="max-width:none;">
+        <div style="display:flex;gap:6px;margin-bottom:11px;">
+          <button class="tt-btn active" id="rw" onclick="setRankMode('weekly')">週次</button>
+          <button class="tt-btn" id="rt" onclick="setRankMode('total')">累計</button>
+        </div>
+        <div id="rcontent"></div>
+      </div>
+      <div class="page" id="page-history" style="max-width:none;"><div id="hcontent"></div></div>
+      <div class="page" id="page-schedule" style="max-width:none;">
+        <div class="card" id="slist"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== SUPABASE =====
+const SUPABASE_URL = 'https://szbqcyhfynbwsbtxbtmi.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_g3ABluwso14ipZun0levOQ_jJ2gKsMJ';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ===== ターン定義（本番：春学期14回）=====
+const DEMO_TURNS = [
+  { idx: 1, label:"第1回",  start:new Date(2026,3, 9,13,20), end:new Date(2026,3,16,13,19,59) },
+  { idx: 2, label:"第2回",  start:new Date(2026,3,16,13,20), end:new Date(2026,3,23,13,19,59) },
+  { idx: 3, label:"第3回",  start:new Date(2026,3,23,13,20), end:new Date(2026,4, 7,13,19,59) },
+  { idx: 4, label:"第4回",  start:new Date(2026,4, 7,13,20), end:new Date(2026,4,14,13,19,59) },
+  { idx: 5, label:"第5回",  start:new Date(2026,4,14,13,20), end:new Date(2026,4,21,13,19,59) },
+  { idx: 6, label:"第6回",  start:new Date(2026,4,21,13,20), end:new Date(2026,4,28,13,19,59) },
+  { idx: 7, label:"第7回",  start:new Date(2026,4,28,13,20), end:new Date(2026,5, 4,13,19,59) },
+  { idx: 8, label:"第8回",  start:new Date(2026,5, 4,13,20), end:new Date(2026,5,11,13,19,59) },
+  { idx: 9, label:"第9回",  start:new Date(2026,5,11,13,20), end:new Date(2026,5,18,13,19,59) },
+  { idx:10, label:"第10回", start:new Date(2026,5,18,13,20), end:new Date(2026,5,25,13,19,59) },
+  { idx:11, label:"第11回", start:new Date(2026,5,25,13,20), end:new Date(2026,6, 2,13,19,59) },
+  { idx:12, label:"第12回", start:new Date(2026,6, 2,13,20), end:new Date(2026,6, 9,13,19,59) },
+  { idx:13, label:"第13回", start:new Date(2026,6, 9,13,20), end:new Date(2026,6,16,13,19,59) },
+  { idx:14, label:"第14回", start:new Date(2026,6,16,13,20), end:new Date(2026,6,23,13,19,59) },
+];
+const SPRING_DAYS=[
+  {date:"2026-04-09",label:"第1回"},{date:"2026-04-16",label:"第2回"},
+  {date:"2026-04-23",label:"第3回"},{date:"2026-05-07",label:"第4回"},
+  {date:"2026-05-14",label:"第5回"},{date:"2026-05-21",label:"第6回"},
+  {date:"2026-05-28",label:"第7回"},{date:"2026-06-04",label:"第8回"},
+  {date:"2026-06-11",label:"第9回"},{date:"2026-06-18",label:"第10回"},
+  {date:"2026-06-25",label:"第11回"},{date:"2026-07-02",label:"第12回"},
+  {date:"2026-07-09",label:"第13回"},{date:"2026-07-16",label:"第14回"},
+];
+
+const PALETTES=[
+  {color:"#fde68a",tc:"#92400e"},{color:"#fce7f3",tc:"#9d174d"},
+  {color:"#bae6fd",tc:"#075985"},{color:"#d1fae5",tc:"#065f46"},
+  {color:"#ede9fe",tc:"#5b21b6"},{color:"#fef3c7",tc:"#92400e"},
+  {color:"#ccfbf1",tc:"#134e4a"},{color:"#f0fdf4",tc:"#166534"},
+  {color:"#fdf4ff",tc:"#7e22ce"},{color:"#fce7f3",tc:"#831843"},
+  {color:"#e0f2fe",tc:"#0c4a6e"},{color:"#fef9c3",tc:"#713f12"},
+];
+
+// シードメンバーなし（全員自分で登録）
+const SEED_MEMBERS=[];
+
+let cu = null; // {name, color, tc}
+let allUsers = [];
+let rankMode = 'weekly';
+
+function getNow(){ return new Date(); }
+function getCurrentTurn(){
+  const now=getNow();
+  return DEMO_TURNS.find(t=>now>=t.start&&now<=t.end)||null;
+}
+function fmtTurnDate(t){const d=t.start;return `${d.getMonth()+1}/${d.getDate()}（木）`;}
+function fmtEndDate(t){const d=t.end;return `${d.getMonth()+1}/${d.getDate()}（木） 13:19`;}
+function avH(name,color,tc,size=34,fs=10){
+  return `<div class="av" style="width:${size}px;height:${size}px;font-size:${fs}px;background:${color};color:${tc};">${name.slice(0,4)}</div>`;
+}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ===== INIT =====
+async function init(){
+  // シードメンバーを挿入（既存はスキップ）
+  for(let i=0;i<SEED_MEMBERS.length;i++){
+    const m=SEED_MEMBERS[i];
+    const p=PALETTES[i%PALETTES.length];
+    await sb.from('users').upsert({name:m.name,password:m.password,color:p.color,tc:p.tc},{onConflict:'name',ignoreDuplicates:true});
+  }
+  await loadUsers();
+}
+
+async function loadUsers(){
+  const {data}=await sb.from('users').select('*').order('id');
+  allUsers=data||[];
+  refreshLoginSel();
+}
+
+// ===== AUTH TABS =====
+function switchAuthTab(tab){
+  document.querySelectorAll('.auth-tab').forEach((t,i)=>t.classList.toggle('active',['login','register'][i]===tab));
+  document.querySelectorAll('.auth-page').forEach((p,i)=>p.classList.toggle('active',['auth-login','auth-register'][i]==='auth-'+tab));
+}
+
+function refreshLoginSel(){
+  const sel=document.getElementById('login-sel');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">-- 選択 --</option>';
+  [...allUsers].sort((a,b)=>a.name.localeCompare(b.name,'ja')).forEach(u=>{
+    const o=document.createElement('option');o.value=u.name;o.textContent=u.name;
+    if(u.name===cur)o.selected=true;
+    sel.appendChild(o);
+  });
+}
+
+// ===== REGISTER =====
+async function doRegister(){
+  const name=document.getElementById('reg-name').value.trim();
+  const pw=document.getElementById('reg-pw').value;
+  const nameErr=document.getElementById('reg-name-err');
+  const pwErr=document.getElementById('reg-pw-err');
+  const ok=document.getElementById('reg-ok');
+  const btn=document.getElementById('reg-btn');
+  nameErr.style.display='none';pwErr.style.display='none';ok.style.display='none';
+  if(!name){nameErr.textContent='名前を入力してね！';nameErr.style.display='block';return;}
+  if(allUsers.find(u=>u.name===name)){nameErr.style.display='block';return;}
+  if(pw.length<4){pwErr.style.display='block';return;}
+  btn.disabled=true;btn.textContent='登録中...';
+  const idx=allUsers.length;
+  const p=PALETTES[idx%PALETTES.length];
+  const {error}=await sb.from('users').insert({name,password:pw,color:p.color,tc:p.tc});
+  btn.disabled=false;btn.textContent='登録する 🌸';
+  if(error){nameErr.textContent='エラーが発生したよ。もう一度試してね。';nameErr.style.display='block';return;}
+  ok.style.display='block';
+  document.getElementById('reg-name').value='';
+  document.getElementById('reg-pw').value='';
+  await loadUsers();
+  setTimeout(()=>{
+    switchAuthTab('login');
+    document.getElementById('login-sel').value=name;
+  },1200);
+}
+
+// ===== LOGIN =====
+async function doLogin(){
+  const name=document.getElementById('login-sel').value;
+  const pw=document.getElementById('login-pw').value;
+  const err=document.getElementById('login-err');
+  const btn=document.getElementById('login-btn');
+  err.style.display='none';
+  const u=allUsers.find(x=>x.name===name);
+  if(!u||pw!==u.password){err.style.display='block';return;}
+  btn.disabled=true;btn.textContent='ログイン中...';
+  cu={name:u.name,color:u.color,tc:u.tc};
+  document.getElementById('auth-screen').style.display='none';
+  document.getElementById('app').style.display='flex';
+  const hav=document.getElementById('hav');
+  hav.style.background=u.color;hav.style.color=u.tc;hav.textContent=u.name.slice(0,3);
+  document.getElementById('hname').textContent=u.name;
+  btn.disabled=false;btn.textContent='ログイン ✨';
+  await renderAll();
+}
+document.getElementById('login-pw').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+document.getElementById('reg-pw').addEventListener('keydown',e=>{if(e.key==='Enter')doRegister();});
+
+function doLogout(){
+  cu=null;
+  document.getElementById('app').style.display='none';
+  document.getElementById('auth-screen').style.display='flex';
+  document.getElementById('login-pw').value='';
+}
+
+// ===== TABS =====
+function switchTab(name){
+  ['send','ranking','history','schedule'].forEach((n,i)=>{
+    document.querySelectorAll('.tab')[i].classList.toggle('active',n===name);
+    document.getElementById('page-'+n).classList.toggle('active',n===name);
+  });
+  if(name==='ranking')renderRanking();
+  if(name==='history')renderHistory();
+}
+
+// ===== BANNER =====
+function renderBanner(){
+  const turn=getCurrentTurn();
+  const el=document.getElementById('pbanner');
+  const wb=document.getElementById('week-bar');
+  if(!turn){
+    el.innerHTML=`<div><p class="ptext">ポイント付与期間</p><p class="pval">現在は期間外です（第1回は4/9から）</p></div><span class="outside-badge">期間外</span>`;
+    wb.className='week-bar outside';
+    wb.textContent='🌸 ポイント付与期間外（第1回は 4/9 13:20〜）';
+    return;
+  }
+  const nextTurn=DEMO_TURNS.find(t=>t.idx===turn.idx+1);
+  el.innerHTML=`
+    <div>
+      <p class="ptext">ポイント付与期間（${turn.label}）</p>
+      <p class="pval">${fmtTurnDate(turn)} 13:20 〜 ${fmtEndDate(turn)}</p>
+    </div>
+    <span class="outside-badge">受付中</span>`;
+  wb.className='week-bar';
+  const endD=turn.end;
+  wb.textContent=`✨ ${turn.label}（${fmtTurnDate(turn)} 〜 ${endD.getMonth()+1}/${endD.getDate()}）`;
+}
+
+// ===== 閲覧ポイント =====
+async function renderViewPt(){
+  const turn=getCurrentTurn();
+  const el=document.getElementById('vcard');
+  const action=document.getElementById('vaction');
+  const title=document.getElementById('vtitle');
+  const sub=document.getElementById('vsub');
+  if(!turn){
+    el.className='vcard got';
+    title.textContent='👀 閲覧ポイント';
+    sub.textContent='現在は付与期間外だよ';
+    action.innerHTML=`<button class="vbtn" disabled>期間外</button>`;
+    return;
+  }
+  // DBで確認
+  const {data}=await sb.from('views').select('id').eq('name',cu.name).eq('turn_idx',turn.idx);
+  const already=data&&data.length>0;
+  el.className='vcard '+(already?'got':'can');
+  title.textContent=`👀 ${turn.label} の閲覧ポイント`;
+  if(already){
+    sub.textContent='このターンは取得済み！次のターンでまたもらえるよ 🎉';
+    action.innerHTML=`<button class="vbtn" disabled>取得済み ✓</button>`;
+  }else{
+    sub.textContent='押すと +1pt もらえるよ！（1ターン1回）';
+    action.innerHTML=`<button class="vbtn" onclick="getViewPt()">受け取る 👀</button>`;
+  }
+}
+
+async function getViewPt(){
+  const turn=getCurrentTurn();if(!turn)return;
+  const btn=document.querySelector('#vaction .vbtn');
+  if(btn)btn.disabled=true;
+  const {error}=await sb.from('views').insert({name:cu.name,turn_idx:turn.idx});
+  if(error){if(btn)btn.disabled=false;showToast('エラーが発生したよ😢');return;}
+  await renderViewPt();
+  await renderMyCard();
+  await renderRanking();
+  showToast('閲覧ポイントを受け取ったよ！ +1pt 👀');
+}
+
+// ===== MY CARD =====
+async function renderMyCard(){
+  const turn=getCurrentTurn();
+  const tidx=turn?turn.idx:DEMO_TURNS[0].idx;
+  // 今週のもらったpt
+  const {data:wRec}=await sb.from('points').select('id').eq('to_name',cu.name).eq('turn_idx',tidx);
+  const {data:wView}=await sb.from('views').select('id').eq('name',cu.name).eq('turn_idx',tidx);
+  const weekPt=(wRec?.length||0)+(wView?.length||0);
+  // 累計
+  const {data:aRec}=await sb.from('points').select('id').eq('to_name',cu.name);
+  const {data:aView}=await sb.from('views').select('id').eq('name',cu.name);
+  const totalPt=(aRec?.length||0)+(aView?.length||0);
+  // 送った数
+  const {data:sent}=await sb.from('points').select('to_name').eq('from_name',cu.name).eq('turn_idx',tidx);
+  const rem=3-(sent?.length||0);
+  const u=allUsers.find(x=>x.name===cu.name);
+  document.getElementById('mycard').innerHTML=`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px;">
+      ${avH(cu.name,cu.color,cu.tc,38,10)}
+      <div>
+        <p style="font-size:14px;font-weight:700;color:var(--text);">${cu.name}</p>
+        <p style="font-size:12px;color:var(--text-sub);">今週 <b style="color:var(--pink-mid);">${weekPt}pt</b>・累計 <b style="color:var(--text);">${totalPt}pt</b></p>
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--text-sub);margin-bottom:6px;">送れる残り: <b style="color:var(--pink-mid);">${rem}</b> / 3</p>
+    <div class="dots-row">${[0,1,2].map(i=>`<div class="dot ${i<rem?'on':'off'}">💌</div>`).join('')}</div>`;
+}
+
+// ===== MEMBERS =====
+async function renderMembers(){
+  const turn=getCurrentTurn();
+  const tidx=turn?turn.idx:null;
+  const el=document.getElementById('mlist');
+  el.innerHTML='<p class="loading">読み込み中...</p>';
+  // 今週送った相手
+  let sentTo=[];
+  if(tidx!==null){
+    const {data}=await sb.from('points').select('to_name,message').eq('from_name',cu.name).eq('turn_idx',tidx);
+    sentTo=data||[];
+  }
+  const rem=3-sentTo.length;
+  const others=allUsers.filter(u=>u.name!==cu.name);
+  // 各メンバーの今週pt
+  const ptMap={};
+  if(tidx!==null){
+    const {data:recData}=await sb.from('points').select('to_name').eq('turn_idx',tidx);
+    const {data:viewData}=await sb.from('views').select('name').eq('turn_idx',tidx);
+    (recData||[]).forEach(r=>ptMap[r.to_name]=(ptMap[r.to_name]||0)+1);
+    (viewData||[]).forEach(v=>ptMap[v.name]=(ptMap[v.name]||0)+1);
+  }
+  el.innerHTML='';
+  if(others.length===0){
+    el.innerHTML='<p class="empty">まだメンバーがいないよ🌱</p>';return;
+  }
+  others.forEach((u,i)=>{
+    const sentItem=sentTo.find(s=>s.to_name===u.name);
+    const hasSent=!!sentItem;
+    const canSend=!hasSent&&rem>0&&tidx!==null;
+    const wpt=ptMap[u.name]||0;
+    const wrap=document.createElement('div');wrap.className='mrow';
+    const safeId='msg_'+u.name.replace(/[^a-zA-Z0-9]/g,'_');
+    wrap.innerHTML=`
+      <div class="mleft">
+        ${avH(u.name,u.color,u.tc,32,9)}
+        <div><p class="mname">${u.name}</p><p class="msub">今週 ${wpt}pt</p></div>
+      </div>
+      <div class="sarea">
+        ${hasSent
+          ?`<span class="sent-badge">💌 送り済み</span>${sentItem.message?`<span class="sent-msg">"${sentItem.message}"</span>`:'<span style="font-size:11px;color:var(--text-sub);">メッセージなし</span>'}`
+          :`<textarea class="minput" id="${safeId}" rows="2" placeholder="一言メッセージ（任意）"></textarea>
+            <button class="sbtn" ${canSend?'':'disabled'} onclick="sendPt('${u.name.replace(/'/g,"\\'")}','${safeId}')">Danke ＋1 💕</button>`}
+      </div>`;
+    el.appendChild(wrap);
+  });
+}
+
+async function sendPt(toName,inputId){
+  const turn=getCurrentTurn();if(!turn)return;
+  const tidx=turn.idx;
+  const msg=(document.getElementById(inputId)?.value||'').trim()||null;
+  const btn=document.querySelector(`#${inputId}`);
+  if(btn){const b=btn.nextElementSibling;if(b)b.disabled=true;}
+  const {error}=await sb.from('points').insert({from_name:cu.name,to_name:toName,turn_idx:tidx,message:msg});
+  if(error){showToast('エラーが発生したよ😢');return;}
+  await renderMyCard();
+  await renderMembers();
+  await renderRanking();
+  showToast(`${toName} に Danke 💌 を送ったよ！`);
+}
+
+// ===== RANKING =====
+function setRankMode(mode){
+  rankMode=mode;
+  document.getElementById('rw').classList.toggle('active',mode==='weekly');
+  document.getElementById('rt').classList.toggle('active',mode==='total');
+  renderRanking();
+}
+
+async function renderRanking(){
+  const el=document.getElementById('rcontent');if(!el||!cu)return;
+  el.innerHTML='<p class="loading">読み込み中...</p>';
+  const turn=getCurrentTurn();
+  const tidx=turn?turn.idx:DEMO_TURNS[0].idx;
+
+  // 全員のポイント集計
+  const ptMap={};
+  allUsers.forEach(u=>ptMap[u.name]=0);
+
+  if(rankMode==='weekly'){
+    const {data:recData}=await sb.from('points').select('to_name').eq('turn_idx',tidx);
+    const {data:viewData}=await sb.from('views').select('name').eq('turn_idx',tidx);
+    (recData||[]).forEach(r=>{if(ptMap[r.to_name]!==undefined)ptMap[r.to_name]++;});
+    (viewData||[]).forEach(v=>{if(ptMap[v.name]!==undefined)ptMap[v.name]++;});
+  }else{
+    const {data:recData}=await sb.from('points').select('to_name');
+    const {data:viewData}=await sb.from('views').select('name');
+    (recData||[]).forEach(r=>{if(ptMap[r.to_name]!==undefined)ptMap[r.to_name]++;});
+    (viewData||[]).forEach(v=>{if(ptMap[v.name]!==undefined)ptMap[v.name]++;});
+  }
+
+  // メッセージ取得（今週分）
+  const {data:msgData}=await sb.from('points').select('to_name,message').eq('turn_idx',tidx).not('message','is',null);
+
+  const sorted=Object.entries(ptMap).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const maxPt=Math.max(1,...sorted.map(e=>e[1]));
+  const medals=['🥇','🥈','🥉'];
+  const turnLabel=turn?turn.label:'最新ターン';
+  el.innerHTML=`<p style="font-size:12px;color:var(--text-sub);margin-bottom:11px;">${rankMode==='weekly'?turnLabel+'週次':'累計'}ランキング（送り主は非公開）</p>`;
+  sorted.forEach(([name,pt],i)=>{
+    const u=allUsers.find(x=>x.name===name);if(!u)return;
+    const pct=Math.round(pt/maxPt*100);
+    const msgs=(msgData||[]).filter(m=>m.to_name===name&&m.message);
+    const card=document.createElement('div');card.className='rcard';
+    card.innerHTML=`
+      <div style="display:flex;align-items:center;gap:9px;margin-bottom:5px;">
+        <span style="font-size:20px;">${medals[i]}</span>
+        ${avH(u.name,u.color,u.tc,30,9)}
+        <p style="flex:1;font-size:13px;font-weight:700;color:var(--text);">${u.name}</p>
+        <p style="font-size:13px;font-weight:700;color:var(--pink-mid);">${pt}pt</p>
+      </div>
+      <div class="rbar-wrap"><div class="rbar" style="width:${pct}%"></div></div>
+      <div>${msgs.length?msgs.map(m=>`<span class="mbub">"${m.message}"</span>`).join(''):'<span style="font-size:11px;color:var(--text-sub);">メッセージなし</span>'}</div>`;
+    el.appendChild(card);
+  });
+}
+
+// ===== HISTORY =====
+async function renderHistory(){
+  const el=document.getElementById('hcontent');el.innerHTML='<p class="loading">読み込み中...</p>';
+  // もらったメッセージ
+  const {data:recData}=await sb.from('points').select('turn_idx,message').eq('to_name',cu.name).not('message','is',null).order('turn_idx');
+  // 送った履歴
+  const {data:sentData}=await sb.from('points').select('turn_idx,to_name,message').eq('from_name',cu.name).order('turn_idx');
+
+  el.innerHTML='';
+  const allTurns=[...DEMO_TURNS];
+
+  // もらった
+  const rs=document.createElement('div');rs.className='hsec';
+  rs.innerHTML='<p class="htitle">💌 もらったメッセージ</p>';
+  let hasR=false;
+  allTurns.forEach(t=>{
+    (recData||[]).filter(r=>r.turn_idx===t.idx).forEach(r=>{
+      hasR=true;
+      const item=document.createElement('div');item.className='hitem';
+      item.innerHTML=`<p class="hweek">${t.label}</p><p class="hmsg">"${r.message}"</p><p style="font-size:11px;color:var(--text-sub);margin-top:3px;">送り主: 非公開 💐</p>`;
+      rs.appendChild(item);
+    });
+  });
+  if(!hasR)rs.innerHTML+='<p class="empty">まだもらってないよ〜 🌱</p>';
+  el.appendChild(rs);
+
+  // 送った
+  const ss=document.createElement('div');ss.className='hsec';
+  ss.innerHTML='<p class="htitle">💕 送った履歴</p>';
+  let hasS=false;
+  allTurns.forEach(t=>{
+    (sentData||[]).filter(s=>s.turn_idx===t.idx).forEach(s=>{
+      hasS=true;
+      const item=document.createElement('div');item.className='hitem';
+      item.innerHTML=`<p class="hweek">${t.label}</p><p style="font-size:12px;color:var(--lav-dark);font-weight:500;margin-top:2px;">宛先: ${s.to_name}</p>${s.message?`<p class="hmsg" style="margin-top:3px;">"${s.message}"</p>`:'<p style="font-size:11px;color:var(--text-sub);margin-top:2px;">メッセージなし</p>'}`;
+      ss.appendChild(item);
+    });
+  });
+  if(!hasS)ss.innerHTML+='<p class="empty">まだ送ってないよ〜 💌</p>';
+  el.appendChild(ss);
+}
+
+// ===== SCHEDULE =====
+function renderSchedule(){
+  const el=document.getElementById('slist');el.innerHTML='';
+  const now=getNow();
+  const rows=[...SPRING_DAYS.map((s,i)=>({...s,idx:i+1,type:'class'}))];
+  rows.splice(3,0,{date:"2026-04-30",label:"—",type:'noclass',note:"臨時休業（4/29振替）"});
+  rows.forEach(s=>{
+    const d=new Date(...s.date.split('-').map((v,i)=>i===1?+v-1:+v));
+    const dateStr=`${d.getMonth()+1}/${d.getDate()}（木）`;
+    const row=document.createElement('div');
+    if(s.type==='noclass'){
+      row.className='srow noclass';
+      row.innerHTML=`<span class="snum">—</span><span class="sdate">${dateStr}</span><span class="snote">${s.note}</span>`;
+    }else{
+      row.className='srow';
+      const turn=DEMO_TURNS.find(t=>t.idx===s.idx);
+      const next=DEMO_TURNS.find(t=>t.idx===s.idx+1);
+      const period=next?`〜 ${next.start.getMonth()+1}/${next.start.getDate()}（木） 13:19`:'';
+      let badge='';
+      if(turn){
+        const isCur=now>=turn.start&&now<=turn.end;
+        const isPast=now>turn.end;
+        badge=isCur?`<span class="badge b-now">受付中</span>`:isPast?`<span class="badge b-done">終了</span>`:`<span class="badge b-next">予定</span>`;
+      }else{
+        badge=`<span class="badge b-next">予定</span>`;
+      }
+      row.innerHTML=`<span class="snum">${s.label}</span><span class="sdate">${dateStr}</span><span class="snote">${period}</span>${badge}`;
+    }
+    el.appendChild(row);
+  });
+}
+
+async function renderAll(){
+  renderBanner();
+  renderSchedule();
+  await Promise.all([renderViewPt(),renderMyCard(),renderMembers(),renderRanking()]);
+}
+
+// ===== START =====
+init();
+</script>
+</body>
+</html>
